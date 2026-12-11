@@ -125,6 +125,10 @@ main{padding:2px 12px 8px;flex:1}
 .alif-entry .ar{font-size:30px;font-family:'Amiri',serif;font-weight:700;color:#fff;margin-bottom:6px}
 .alif-entry .nm{font-size:16px;font-weight:700;color:#fff}
 .alif-entry .info{font-size:12px;color:#EAFBF4;margin-top:4px;opacity:.9}
+.kursi-entry{background:linear-gradient(135deg,#C9A227,#8A6D1D);border-color:#7A5F16}
+.kursi-entry .info{color:#FFF7E0}
+.kursi-listen{display:inline-flex;align-items:center;gap:6px;margin-top:12px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.55);color:#fff;font-size:13px;font-weight:700;padding:9px 16px;border-radius:999px;cursor:pointer}
+.kursi-listen:active{transform:scale(.97)}
 .app-dl{display:block;background:var(--white);border:2px solid var(--border);border-radius:var(--radius);padding:14px 20px;text-align:center;cursor:pointer;transition:all .2s;margin-bottom:16px;text-decoration:none}
 .app-dl:active{transform:scale(.97);border-color:var(--green);background:var(--mint-2)}
 .app-dl .nm{font-size:15px;font-weight:800;color:var(--green-deep)}
@@ -176,6 +180,13 @@ main{padding:2px 12px 8px;flex:1}
       <div class="ar">الأبجدية</div>
       <div class="nm">Arab alifbosi o'qilish tartibi</div>
       <div class="info">28 ta harf · bosib, talaffuzini eshiting</div>
+    </div>
+
+    <div class="alif-entry kursi-entry" id="kursiEntry">
+      <div class="ar">آية الكرسي</div>
+      <div class="nm">Oyat al-Kursi</div>
+      <div class="info">Al-Baqara, 255-oyat · bosib o'rganing va eshiting</div>
+      <button class="kursi-listen" id="kursiListen" type="button">🔊 Oyatni tinglash</button>
     </div>
 
     <a class="app-dl" href="ilova.html">
@@ -7453,6 +7464,7 @@ main{padding:2px 12px 8px;flex:1}
   }
 
   function noteCurPos() {
+    if (kursiMode) return;
     if (!progress[surahIdx]) progress[surahIdx] = { n: 0, last: 0 };
     progress[surahIdx].last = ayahIdx;
     saveProgress();
@@ -7502,11 +7514,20 @@ main{padding:2px 12px 8px;flex:1}
 
   backToSelectBtn.addEventListener('click', function(e) {
     e.preventDefault();
+    if (kursiMode) {
+      kursiMode = false;
+      learnScreen.classList.add('hidden');
+      soundBtnEl.classList.add('hidden');
+      selectScreen.classList.remove('hidden');
+      refreshSurahCards();
+      return;
+    }
     prevAyah();
     refreshSurahCards();
   });
 
   function startSurah(idx) {
+    kursiMode = false;
     surahIdx = idx;
     var p = progress[surahIdx];
     var resume = 0;
@@ -7559,6 +7580,7 @@ main{padding:2px 12px 8px;flex:1}
     return t;
   }
 
+  var kursiMode = false;
   var surahIdx = 0;
   var ayahIdx = 0;
   var placedLetter = [];
@@ -7916,11 +7938,13 @@ main{padding:2px 12px 8px;flex:1}
     nextBtn.disabled = false;
     speak(applyWaqf(ayah.text));
 
-    if (!progress[surahIdx]) progress[surahIdx] = { n: 0, last: 0 };
-    var p = progress[surahIdx];
-    if (ayahIdx === p.n) p.n = ayahIdx + 1;
-    p.last = ayahIdx;
-    saveProgress();
+    if (!kursiMode) {
+      if (!progress[surahIdx]) progress[surahIdx] = { n: 0, last: 0 };
+      var p = progress[surahIdx];
+      if (ayahIdx === p.n) p.n = ayahIdx + 1;
+      p.last = ayahIdx;
+      saveProgress();
+    }
   }
 
   function removeSlot(idx) {
@@ -8115,6 +8139,22 @@ main{padding:2px 12px 8px;flex:1}
     selectAlif(0);
   });
 
+  document.getElementById('kursiEntry').addEventListener('click', function() {
+    kursiMode = true;
+    selectScreen.classList.add('hidden');
+    learnScreen.classList.remove('hidden');
+    soundBtnEl.classList.remove('hidden');
+    surahIdx = 1;   // Al-Baqara
+    ayahIdx = 254;  // 255-oyat — Oyat al-Kursi
+    render();
+    window.scrollTo(0, 0);
+  });
+
+  document.getElementById('kursiListen').addEventListener('click', function(e) {
+    e.stopPropagation();
+    speak(SURAHS[1].ayahs[254].text);
+  });
+
   document.getElementById('backFromAlphabet').addEventListener('click', function(e) {
     e.preventDefault();
     alifScreenEl.classList.add('hidden');
@@ -8176,7 +8216,12 @@ main{padding:2px 12px 8px;flex:1}
       return;
     }
     if (!learnScreen.classList.contains('hidden')) {
-      if (surahIdx > 0 || ayahIdx > 0) {
+      if (kursiMode) {
+        kursiMode = false;
+        learnScreen.classList.add('hidden');
+        soundBtnEl.classList.add('hidden');
+        selectScreen.classList.remove('hidden');
+      } else if (surahIdx > 0 || ayahIdx > 0) {
         prevAyah();
       } else {
         learnScreen.classList.add('hidden');
